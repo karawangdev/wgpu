@@ -1,6 +1,7 @@
 // Ultra-thin SDL2 GPU renderer shim for Wang (wgpu)
 #include <SDL2/SDL.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include "wgpu_font.h"
 
@@ -80,6 +81,18 @@ void wgpu_text(long long x, long long y, const char *s, long long scale, long lo
 }
 
 const char *wgpu_get_input(void) { return g_input_buf; }
+
+const char *wgpu_get_input_copy(void) {
+    char *copy = (char *)malloc((size_t)g_input_len + 1);
+    if (!copy) return "";
+    memcpy(copy, g_input_buf, (size_t)g_input_len + 1);
+    return copy;
+}
+
+void wgpu_clear_input(void) {
+    g_input_buf[0] = '\0';
+    g_input_len = 0;
+}
 
 long long wgpu_hit(long long x, long long y, long long w, long long h) {
     return (g_mx >= x && g_mx <= x + w && g_my >= y && g_my <= y + h) ? 1 : 0;
