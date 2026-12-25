@@ -1,0 +1,99 @@
+#!/usr/bin/env sh
+set -eu
+
+SELF="$0"
+while [ -L "$SELF" ]; do
+    TARGET="$(readlink "$SELF")"
+    case "$TARGET" in
+        /*) SELF="$TARGET" ;;
+        *)  SELF="$(dirname "$SELF")/$TARGET" ;;
+    esac
+done
+WGPU_ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+CMD="${1:-help}"
+DIR="${2:-.}"
+
+read_conf() {
+    APP_NAME="wgpu-app"
+    ENTRY="src/main.wg"
+    if [ -f "$1/wgpu.conf" ]; then
+        while IFS='=' read -r k v; do
+            case "$k" in
+                name) APP_NAME="$v" ;;
+                entry) ENTRY="$v" ;;
+            esac
+        done < "$1/wgpu.conf"
+    fi
+}
+
+case "$CMD" in
+    init)
+        mkdir -p "$DIR/src" "$DIR/dist"
+        cat > "$DIR/wgpu.conf" <<EOF
+name=$(basename "$DIR")
+entry=src/main.wg
+EOF
+        cat > "$DIR/src/main.wg" <<'EOF'
+extern fn wgpu_init(title: str, w: i64, h: i64) -> i64
+extern fn wgpu_poll_quit() -> i64
+extern fn wgpu_clear(r: i64, g: i64, b: i64)
+extern fn wgpu_rect(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64)
+extern fn wgpu_present()
+extern fn wgpu_sleep(ms: i64)
+extern fn wgpu_close()
+
+fn main() {
+    if wgpu_init("wgpu app", 800, 520) != 0 { return }
+    while wgpu_poll_quit() == 0 {
+        wgpu_clear(9, 14, 12)
+        wgpu_rect(40, 40, 200, 60, 52, 211, 153)
+        wgpu_present()
+        wgpu_sleep(16)
+    }
+    wgpu_close()
+}
+EOF
+        cat > "$DIR/AGENTS.md" <<'EOF'
+# wgpu Project Guide (for AI Agents)
+
+This project uses **wgpu** (pure-Wang + SDL2 GPU window via `extern fn`), NOT WebView/Electron/Tauri.
+
+## Files
+- `wgpu.conf` — `name`, `entry`
+- `src/main.wg` — Wang GPU app entrypoint
+
+## Commands
+- `wgpu build .` — compile `src/main.wg` + `wgpu_sdl.c` -> `dist/<name>`
+- `wgpu dev .` — build and launch app
+
+## FFI API
+`wgpu_init(title, w, h)`, `wgpu_poll_quit()`, `wgpu_mouse_x()`, `wgpu_mouse_y()`, `wgpu_mouse_down()`, `wgpu_clicked()`, `wgpu_clear(r,g,b)`, `wgpu_rect(x,y,w,h,r,g,b)`, `wgpu_rect_outline(x,y,w,h,r,g,b)`, `wgpu_present()`, `wgpu_sleep(ms)`, `wgpu_close()`.
+EOF
+        echo "Created wgpu project in $DIR"
+        ;;
+    build)
+        read_conf "$DIR"
+        mkdir -p "$DIR/dist"
+        SDL_CFLAGS="$(pkg-config --cflags sdl2 2>/dev/null || echo -I/opt/homebrew/include)"
+        SDL_LIBS="$(pkg-config --libs sdl2 2>/dev/null || echo -L/opt/homebrew/lib -lSDL2)"
+        wangc emit-c "$DIR/$ENTRY" > /tmp/wgpu_app.c
+        # shellcheck disable=SC2086
+        cc -O2 /tmp/wgpu_app.c "$WGPU_ROOT/src/wgpu_sdl.c" $SDL_CFLAGS $SDL_LIBS -o "$DIR/dist/$APP_NAME"
+        strip "$DIR/dist/$APP_NAME"
+        rm -f /tmp/wgpu_app.c
+        echo "Built: $DIR/dist/$APP_NAME"
+        ;;
+    dev)
+        "$0" build "$DIR"
+        read_conf "$DIR"
+        exec "$DIR/dist/$APP_NAME"
+        ;;
+    *)
+        echo "wgpu 0.1.0 - Native GPU UI runner for Wang"
+        echo ""
+        echo "Usage:"
+        echo "  wgpu init <dir>     Scaffold a new wgpu + Wang project"
+        echo "  wgpu dev [dir]      Build and run app"
+        echo "  wgpu build [dir]    Compile native binary to dist/"
+        ;;
+esac

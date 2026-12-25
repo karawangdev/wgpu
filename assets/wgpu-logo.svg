@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="156" viewBox="0 0 430 156" role="img" aria-label="wgpu — KarawangDev">
+  <rect x="0.5" y="0.5" width="429" height="155" rx="16" fill="#090E0C" stroke="#1F2E27" stroke-width="1"/>
+  <!-- Minimal GPU cube / frame + W emblem in Karawang palette -->
+  <g transform="translate(36, 36)">
+    <rect x="0" y="0" width="84" height="84" rx="14" fill="#0E1713" stroke="#34D399" stroke-width="3"/>
+    <rect x="14" y="14" width="56" height="56" rx="8" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="6 4"/>
+    <polygon points="18,30 28,30 34,54 42,34 50,54 56,30 66,30 54,62 46,62 42,49 38,62 30,62" fill="#34D399"/>
+  </g>
+  <text x="148" y="88" fill="#34D399" font-family="system-ui,-apple-system,'SF Pro Display',sans-serif" font-size="48" font-weight="800" letter-spacing="-1.5">wgpu</text>
+  <text x="150" y="118" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="13" font-weight="500" fill="#7B9487" letter-spacing="0.6">native gpu ui · wang · 34 kb</text>
+</svg>
