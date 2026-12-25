@@ -1,8 +1,12 @@
-// Pure-Wang GPU-accelerated window demo via SDL2 FFI (no WebView, no browser engine)
+// Pure-Wang GPU-accelerated interactive UI demo via SDL2 FFI (no WebView, no browser engine)
 extern fn wgpu_init(title: str, w: i64, h: i64) -> i64
 extern fn wgpu_poll_quit() -> i64
+extern fn wgpu_mouse_x() -> i64
+extern fn wgpu_mouse_y() -> i64
+extern fn wgpu_clicked() -> i64
 extern fn wgpu_clear(r: i64, g: i64, b: i64)
 extern fn wgpu_rect(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64)
+extern fn wgpu_rect_outline(x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64)
 extern fn wgpu_present()
 extern fn wgpu_sleep(ms: i64)
 extern fn wgpu_close()
@@ -15,23 +19,38 @@ fn main() {
     }
     var x: i64 = 40
     var dir: i64 = 3
+    var active: i64 = 0
     while wgpu_poll_quit() == 0 {
-        // KarawangDev obsidian-emerald background (#090E0C)
+        let mx: i64 = wgpu_mouse_x()
+        let my: i64 = wgpu_mouse_y()
+        let hover: bool = mx >= 40 && mx <= 240 && my >= 100 && my <= 156
+        if hover && wgpu_clicked() == 1 {
+            if active == 0 { active = 1 } else { active = 0 }
+        }
+        // Background (#090E0C)
         wgpu_clear(9, 14, 12)
-        // Header bar (#0E1713)
+        // Header bar (#0E1713) + emerald line (#34D399)
         wgpu_rect(0, 0, 800, 48, 14, 23, 19)
-        // Accent stripe (#34D399)
         wgpu_rect(0, 46, 800, 2, 52, 211, 153)
-        // Card panels (#13201B)
-        wgpu_rect(40, 84, 340, 180, 19, 32, 27)
-        wgpu_rect(420, 84, 340, 180, 19, 32, 27)
+        // Interactive button (changes color on hover & click)
+        if active == 1 {
+            wgpu_rect(40, 100, 200, 56, 52, 211, 153)
+        } else if hover {
+            wgpu_rect(40, 100, 200, 56, 26, 48, 39)
+        } else {
+            wgpu_rect(40, 100, 200, 56, 19, 32, 27)
+        }
+        wgpu_rect_outline(40, 100, 200, 56, 52, 211, 153)
+        // Cards
+        wgpu_rect(280, 100, 480, 160, 19, 32, 27)
+        wgpu_rect_outline(280, 100, 480, 160, 31, 46, 39)
         // Animated emerald & teal GPU bars
         wgpu_rect(x, 320, 140, 42, 52, 211, 153)
         wgpu_rect(760 - x - 140, 384, 140, 42, 45, 212, 191)
         wgpu_present()
-        x = x + dir
-        if x > 620 || x < 40 {
-            dir = 0 - dir
+        if active == 0 {
+            x = x + dir
+            if x > 620 || x < 40 { dir = 0 - dir }
         }
         wgpu_sleep(16)
     }

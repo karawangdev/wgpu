@@ -4,6 +4,7 @@
 
 static SDL_Window *g_win = NULL;
 static SDL_Renderer *g_ren = NULL;
+static int g_mx = 0, g_my = 0, g_mdown = 0, g_clicked = 0;
 
 long long wgpu_init(const char *title, long long w, long long h) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return 1;
@@ -19,11 +20,27 @@ long long wgpu_init(const char *title, long long w, long long h) {
 
 long long wgpu_poll_quit(void) {
     SDL_Event ev;
+    g_clicked = 0;
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) return 1;
         if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE) return 1;
+        if (ev.type == SDL_MOUSEMOTION) { g_mx = ev.motion.x; g_my = ev.motion.y; }
+        if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT) { g_mdown = 1; g_clicked = 1; g_mx = ev.button.x; g_my = ev.button.y; }
+        if (ev.type == SDL_MOUSEBUTTONUP && ev.button.button == SDL_BUTTON_LEFT) { g_mdown = 0; }
     }
     return 0;
+}
+
+long long wgpu_mouse_x(void) { return g_mx; }
+long long wgpu_mouse_y(void) { return g_my; }
+long long wgpu_mouse_down(void) { return g_mdown; }
+long long wgpu_clicked(void) { return g_clicked; }
+
+void wgpu_rect_outline(long long x, long long y, long long w, long long h, long long r, long long g, long long b) {
+    if (!g_ren) return;
+    SDL_Rect rc = { (int)x, (int)y, (int)w, (int)h };
+    SDL_SetRenderDrawColor(g_ren, (Uint8)r, (Uint8)g, (Uint8)b, 255);
+    SDL_RenderDrawRect(g_ren, &rc);
 }
 
 void wgpu_clear(long long r, long long g, long long b) {
