@@ -33,4 +33,4 @@ Press `ESC` or close the window to quit.
 | **Browser helpers** | **0 (none)** | 3 WebKit | 3 WebKit | Chromium |
 
 ## License
-MIT
+AGPL-3.0 (see [LICENSE](LICENSE) and [TRADEMARKS.md](TRADEMARKS.md))
